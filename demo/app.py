@@ -12,6 +12,7 @@ from pathlib import Path
 import gradio as gr
 import numpy as np
 import spaces
+from spaces.zero.errors import ZeroGPUQuotaExceeded
 
 from jehona import Jehona
 from jehona.audio import SAMPLE_RATE, load_audio
@@ -19,6 +20,12 @@ from jehona.formats import to_srt, to_text
 from jehona.model import DEFAULT_MODEL, Transcript
 
 MAX_MINUTES = 15
+
+LIMIT_REACHED = (
+    'Kufiri falas i Hugging Face për sot u mbush. Provoje përsëri nesër ose '
+    'hape në Hugging Face me një llogari falas për të zgjeruar limitet.\n\n'
+    "Today's free limit on Hugging Face is used up. Try again tomorrow, or "
+    'open it on Hugging Face with a free account for higher limits.')
 
 # the list of microphones says that there is none until the visitor allows one
 CSS = '.mic-select {display: none}'
@@ -55,14 +62,17 @@ def run_model(audio: np.ndarray) -> Transcript:
     return model.transcribe(audio, word_timestamps=True)
 
 
-def transcribe(path: str | None) -> tuple[str, str]:
+def transcribe(path: str | None) -> tuple[str, str | None]:
     """The text of an uploaded recording, and the path of a subtitle file."""
     if path is None:
         raise gr.Error('Ngarko një audio ose regjistro zërin.')
     audio = load_audio(path)
     if len(audio) > MAX_MINUTES * 60 * SAMPLE_RATE:
         raise gr.Error(f'Audioja mund të jetë deri në {MAX_MINUTES} minuta.')
-    transcript = run_model(audio)
+    try:
+        transcript = run_model(audio)
+    except ZeroGPUQuotaExceeded:
+        return LIMIT_REACHED, None
     # next to the upload, so that both are deleted together
     subtitles = Path(path).with_suffix('.srt')
     subtitles.write_text(to_srt(transcript), encoding='utf-8')
