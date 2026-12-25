@@ -20,6 +20,23 @@ from jehona.model import DEFAULT_MODEL, Transcript
 
 MAX_MINUTES = 15
 
+# the list of microphones says that there is none until the visitor allows one
+CSS = '.mic-select {display: none}'
+# a click on the microphone starts to record, and "Transkripto" also stops
+MICROPHONE = '''() => {
+    const visible = (selector) => [...document.querySelectorAll(selector)]
+        .find((button) => button.offsetParent);
+    document.addEventListener('click', (event) => {
+        if (event.target.closest('[aria-label="Record audio"]'))
+            setTimeout(() => visible('.record-button')?.click());
+        const stop = visible('.stop-button, .stop-button-paused');
+        if (stop && event.target.closest('#transcribe')) {
+            event.stopPropagation();
+            stop.click();
+        }
+    }, true);
+}'''
+
 parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
 parser.add_argument('--model',
                     default=DEFAULT_MODEL,
@@ -27,8 +44,13 @@ parser.add_argument('--model',
 model = Jehona.from_pretrained(parser.parse_args().model)
 
 
-# borrows a GPU for up to a minute on Hugging Face, does nothing elsewhere
-@spaces.GPU
+def gpu_seconds(audio: np.ndarray) -> int:
+    """How long to ask for a GPU: a minute of audio takes about a second."""
+    return 10 + len(audio) // (60 * SAMPLE_RATE)
+
+
+# borrows a GPU for that long on Hugging Face, does nothing elsewhere
+@spaces.GPU(duration=gpu_seconds)
 def run_model(audio: np.ndarray) -> Transcript:
     return model.transcribe(audio, word_timestamps=True)
 
@@ -53,20 +75,27 @@ with gr.Blocks(title='Jehona', delete_cache=(3600, 3600)) as demo:
         '# Jehona\n'
         'Nga zëri në tekst, në shqip. Regjistro zërin ose ngarko një audio '
         f'deri në {MAX_MINUTES} minuta.\n\n'
+        'Kur të pyesë browseri, lejo mikrofonin.\n\n'
         '*Albanian speech to text. Record or upload audio, then press '
-        'Transkripto.*')
+        'Transkripto. Allow the microphone when your browser asks.*')
     with gr.Row():
         with gr.Column():
-            audio_input = gr.Audio(sources=['upload', 'microphone'],
+            audio_input = gr.Audio(sources=['microphone', 'upload'],
                                    type='filepath',
                                    label='Audio')
-            button = gr.Button('Transkripto', variant='primary')
+            button = gr.Button('Transkripto',
+                               variant='primary',
+                               elem_id='transcribe')
         with gr.Column():
             text_output = gr.Textbox(label='Teksti',
                                      lines=12,
                                      buttons=['copy'])
             file_output = gr.File(label='Titrat (.srt)')
-    button.click(transcribe, audio_input, [text_output, file_output])
+    # a recording is transcribed as soon as it stops
+    gr.on([button.click, audio_input.stop_recording],
+          transcribe,
+          audio_input, [text_output, file_output],
+          trigger_mode='always_last')
 
 if __name__ == '__main__':
-    demo.launch()
+    demo.launch(css=CSS, js=MICROPHONE)

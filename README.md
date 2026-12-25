@@ -3,7 +3,7 @@
 **Open speech recognition for Albanian.** Jehona turns spoken Albanian into text, word for word,
 from clean narration to noisy street recordings. The name means *the echo*.
 
-[**Try it in your browser**](https://huggingface.co/spaces/rleshi/jehona) ·
+[**Try it in your browser**](https://www.flamingodiaspora.eu/en/te-folurit) ·
 [Model](https://huggingface.co/rleshi/jehona) ·
 [Benchmark](https://github.com/rlleshi/jehona/blob/main/evaluation/README.md)
 
