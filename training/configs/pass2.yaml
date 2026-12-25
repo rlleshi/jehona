@@ -1,0 +1,15 @@
+# second pass over the same data, in a new order
+# the learning rate falls to a tenth over the last quarter
+
+model: runs/pass1/checkpoint-1835
+optimizer_from: runs/pass1/checkpoint-1835
+manifest: data/manifests/public.parquet
+output: runs/pass2
+
+epochs: 1
+clips_per_step: 128
+learning_rate: 5.0e-6
+warmup: 0.0
+decay: 0.237
+final_lr_ratio: 0.1
+seed: 42

@@ -1,0 +1,3 @@
+jehona>=1
+# the newest version that ZeroGPU lists as supported
+torch==2.13.0

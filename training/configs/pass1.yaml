@@ -1,0 +1,13 @@
+# first pass over the public data, starting from the original model
+
+model: CohereLabs/cohere-transcribe-2.0
+manifest: data/manifests/public.parquet
+output: runs/pass1
+
+init_language_token: true
+epochs: 1
+clips_per_step: 128
+learning_rate: 5.0e-6
+warmup: 0.0095
+decay: 0.0  # stays constant, since the second pass goes on from here
+seed: 0

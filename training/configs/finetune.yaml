@@ -1,0 +1,13 @@
+# fine-tuning on a few hours of word-for-word transcripts
+# to start from the finished model instead of a pass of your own, set model: rleshi/jehona
+
+model: runs/pass2/checkpoint-1835
+manifest: data/manifests/own.parquet
+output: runs/finetune
+
+epochs: 2
+clips_per_step: 64
+learning_rate: 1.0e-5
+warmup: 0.05
+decay: 1.0
+seed: 0

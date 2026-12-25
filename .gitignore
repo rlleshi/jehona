@@ -1,0 +1,21 @@
+# weights, data and training runs stay out of the repository
+*.safetensors
+*.pt
+*.int16
+/data/
+/models/
+/runs/
+/release/
+*cookies*.txt
+.env
+
+# left behind by python tools
+.python-version
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
